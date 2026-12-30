@@ -270,10 +270,26 @@ export function compress (input, alphabet) {
     .filter(c => c.length)
     .map(c => ({ type: "path", value: c }));
 
+  // Keep trailing slashes by pushing an empty path segment.
+  if (pathSegments.length > 0 && !hasIndexHTML && !hasIndexPHP && path.endsWith("/")) {
+    pathSegments.push({ type: "path", value: "" });
+  }
+
   // Add search/query parameters to path segments
-  let queryParams = Array.from(url.searchParams)
-    .flat()
-    .map(c => ({ type: "query", value: c }));
+  const queryParams = url.search
+    ? url.search.slice(1)
+      .split("&")
+      .flatMap(parameter => {
+        const separatorIndex = parameter.indexOf("=");
+        return separatorIndex === -1
+          ? [parameter, ""]
+          : [
+              parameter.slice(0, separatorIndex),
+              parameter.slice(separatorIndex + 1)
+            ];
+      })
+      .map(value => ({ type: "query", value }))
+    : [];
   pathSegments.push(...queryParams);
 
   // Add hash value to path segments
